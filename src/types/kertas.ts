@@ -156,4 +156,7 @@ export type AppLabels = {
     newMemo: string
     write: string
     preview: string
+    imageAttachmentAlt: string
+    toggleChecklist: string
+    memoPlaceholder: string
 }

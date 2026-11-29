@@ -1,11 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkBreaks from 'remark-breaks'
 import { Archive, Copy, MoreHorizontal, Pencil, Pin, PinOff, RotateCcw, Star, Trash2 } from 'lucide-react'
-import MarkdownLink from '@/components/MarkdownLink'
+import MarkdownContent from '@/components/MarkdownContent'
 import type { ActiveTab, AppLabels, Memo, MemoAction } from '@/types/kertas'
 
 type MemoCardProps = {
@@ -101,41 +98,6 @@ export default function MemoCard({
             images.forEach((image) => image.removeEventListener('load', measureOverflow))
         }
     }, [displayContent])
-    type MarkdownNodeWithPosition = { position?: { start?: { line?: number } } }
-    const markdownComponents = {
-        a: MarkdownLink,
-        // Safe image renderer to avoid empty src warnings
-        img: ({ src, alt, ...props }: { src?: unknown; alt?: string } & React.ImgHTMLAttributes<HTMLImageElement>) => {
-            if (!src || typeof src !== 'string' || src.trim() === '') return null;
-            return (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                    src={src as string}
-                    alt={alt || 'Lampiran gambar'}
-                    className="rounded-lg max-h-96 w-auto object-contain my-2 border border-zinc-200 dark:border-zinc-800"
-                    {...props}
-                />
-            );
-        },
-        li: ({ node, ...props }: React.ComponentProps<'li'> & { node?: MarkdownNodeWithPosition }) => (
-            <li {...props} data-checklist-line={node?.position?.start?.line} />
-        ),
-        input: (props: React.ComponentProps<'input'>) => (
-            <input
-                {...props}
-                checked={Boolean(props.checked)}
-                disabled={Boolean(memo.deleted_at) || checklistSavingIds.has(memo.id)}
-                aria-label={language === 'id' ? 'Ubah status checklist' : 'Toggle checklist item'}
-                onClick={(event) => event.stopPropagation()}
-                onChange={(event) => {
-                    event.stopPropagation()
-                    const lineNumber = Number(event.currentTarget.closest('li')?.dataset.checklistLine)
-                    handleToggleChecklist(memo.id, memo.content, lineNumber, event.currentTarget.checked, memo.updated_at)
-                }}
-            />
-        ),
-    }
-
     const copyButton = (
         <button
             type="button"
@@ -307,11 +269,17 @@ export default function MemoCard({
             )}
             <div
                 ref={memoContentRef}
-                className={`text-sm text-gray-800 dark:text-zinc-200 leading-relaxed break-words [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_p+p]:mt-3 [&_pre]:bg-[#262b33] [&_pre]:text-gray-100 [&_pre]:p-3 [&_pre]:rounded-xl [&_pre]:overflow-x-auto [&_pre]:my-2 [&_pre]:text-xs [&_ul]:space-y-1 [&_input[type=checkbox]]:accent-zinc-900 dark:[&_input[type=checkbox]]:accent-zinc-100 [&_input[type=checkbox]]:mr-1.5 ${isExpanded ? '' : 'max-h-[calc(1.625em*15)] overflow-hidden md:max-h-[calc(1.625em*20)]'}`}
+                className={isExpanded ? '' : 'max-h-[calc(1.625em*15)] overflow-hidden md:max-h-[calc(1.625em*20)]'}
             >
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownComponents}>
-                    {displayContent}
-                </ReactMarkdown>
+                <MarkdownContent
+                    content={displayContent}
+                    variant="card"
+                    labels={labels}
+                    checklistDisabled={Boolean(memo.deleted_at) || checklistSavingIds.has(memo.id)}
+                    onToggleChecklist={(lineNumber, checked) => {
+                        handleToggleChecklist(memo.id, memo.content, lineNumber, checked, memo.updated_at)
+                    }}
+                />
             </div>
             {hasOverflow && (
                 <button

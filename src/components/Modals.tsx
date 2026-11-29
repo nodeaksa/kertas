@@ -1,12 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkBreaks from 'remark-breaks'
 import { AlertTriangle, Pencil, X } from 'lucide-react'
 import EditorToolbar from '@/components/EditorToolbar'
-import MarkdownLink from '@/components/MarkdownLink'
+import MarkdownContent from '@/components/MarkdownContent'
 import { replaceChecklistItem } from '@/lib/markdown'
 import useBackLayer from '@/lib/useBackLayer'
 import useVisualViewportVars from '@/lib/useVisualViewportVars'
@@ -126,8 +123,6 @@ export default function Modals({
             setEditTab('write')
         }
     }
-    type MarkdownNodeWithPosition = { position?: { start?: { line?: number } } }
-
     useEffect(() => {
         if (!selectedMemo) return
 
@@ -274,46 +269,14 @@ export default function Modals({
                                     }`}
                                 >
                                     {editContent.trim() ? (
-                                        <div className="prose prose-sm max-w-none break-words [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_p+p]:mt-3 text-zinc-800 dark:text-zinc-200 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#262b33] [&_pre]:p-3 [&_pre]:text-zinc-100">
-                                            <ReactMarkdown
-                                                remarkPlugins={[remarkGfm, remarkBreaks]}
-                                                components={{
-                                                    a: MarkdownLink,
-                                                    li: ({ node, ...props }: React.ComponentProps<'li'> & { node?: MarkdownNodeWithPosition }) => (
-                                                        <li {...props} data-checklist-line={node?.position?.start?.line} />
-                                                    ),
-                                                    input: (props: React.ComponentProps<'input'>) => (
-                                                        <input
-                                                            {...props}
-                                                            checked={Boolean(props.checked)}
-                                                            aria-label={language === 'id' ? 'Ubah status checklist' : 'Toggle checklist item'}
-                                                            onClick={(event) => event.stopPropagation()}
-                                                            onChange={(event) => {
-                                                                event.stopPropagation()
-                                                                const lineNumber = Number(event.currentTarget.closest('li')?.dataset.checklistLine)
-                                                                if (Number.isFinite(lineNumber)) {
-                                                                    setEditContent((prev) => replaceChecklistItem(prev, lineNumber, event.currentTarget.checked) ?? prev)
-                                                                }
-                                                            }}
-                                                        />
-                                                    ),
-                                                    img: ({ src, alt, ...props }: { src?: unknown; alt?: string } & React.ImgHTMLAttributes<HTMLImageElement>) => {
-                                                        if (!src || typeof src !== 'string' || src.trim() === '') return null
-                                                        return (
-                                                            // eslint-disable-next-line @next/next/no-img-element
-                                                            <img
-                                                                src={src as string}
-                                                                alt={alt || (language === 'id' ? 'Lampiran gambar' : 'Image attachment')}
-                                                                className="my-2 max-h-64 max-w-full w-auto rounded-lg border border-zinc-200 object-contain dark:border-zinc-800"
-                                                                {...props}
-                                                            />
-                                                        )
-                                                    },
-                                                }}
-                                            >
-                                                {getMemoDisplayContent(editContent)}
-                                            </ReactMarkdown>
-                                        </div>
+                                        <MarkdownContent
+                                            content={getMemoDisplayContent(editContent)}
+                                            variant="modal"
+                                            labels={labels}
+                                            onToggleChecklist={(lineNumber, checked) => {
+                                                setEditContent((prev) => replaceChecklistItem(prev, lineNumber, checked) ?? prev)
+                                            }}
+                                        />
                                     ) : (
                                         <p className="text-sm italic text-zinc-400 dark:text-zinc-500">
                                             {language === 'id' ? 'Tidak ada konten untuk dipratinjau.' : 'No content to preview.'}
@@ -374,47 +337,15 @@ export default function Modals({
                                                 <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400">{labels.archived}</span>
                                             )}
                                         </div>
-                                        <div className="prose prose-sm max-w-none break-words [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_p+p]:mt-3 text-zinc-800 dark:text-zinc-200 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#262b33] [&_pre]:p-3 [&_pre]:text-zinc-100">
-                                            <ReactMarkdown
-                                                remarkPlugins={[remarkGfm, remarkBreaks]}
-                                                components={{
-                                                    a: MarkdownLink,
-                                                    li: ({ node, ...props }: React.ComponentProps<'li'> & { node?: MarkdownNodeWithPosition }) => (
-                                                        <li {...props} data-checklist-line={node?.position?.start?.line} />
-                                                    ),
-                                                    input: (props: React.ComponentProps<'input'>) => {
-                                                        return (
-                                                            <input
-                                                                {...props}
-                                                                checked={Boolean(props.checked)}
-                                                                disabled={Boolean(modalMemo.deleted_at) || checklistSavingIds.has(modalMemo.id)}
-                                                                aria-label={language === 'id' ? 'Ubah status checklist' : 'Toggle checklist item'}
-                                                                onClick={(event) => event.stopPropagation()}
-                                                                onChange={(event) => {
-                                                                    event.stopPropagation()
-                                                                    const lineNumber = Number(event.currentTarget.closest('li')?.dataset.checklistLine)
-                                                                    handleToggleChecklist(modalMemo.id, modalMemo.content, lineNumber, event.currentTarget.checked, modalMemo.updated_at)
-                                                                }}
-                                                            />
-                                                        )
-                                                    },
-                                                    img: ({ src, alt, ...props }: { src?: unknown; alt?: string } & React.ImgHTMLAttributes<HTMLImageElement>) => {
-                                                        if (!src || typeof src !== 'string' || src.trim() === '') return null
-                                                        return (
-                                                            // eslint-disable-next-line @next/next/no-img-element
-                                                            <img
-                                                                src={src as string}
-                                                                alt={alt || (language === 'id' ? 'Lampiran gambar' : 'Image attachment')}
-                                                                className="my-2 max-h-64 max-w-full w-auto rounded-lg border border-zinc-200 object-contain dark:border-zinc-800"
-                                                                {...props}
-                                                            />
-                                                        )
-                                                    },
-                                                }}
-                                            >
-                                                {getMemoDisplayContent(modalMemo.content)}
-                                            </ReactMarkdown>
-                                        </div>
+                                        <MarkdownContent
+                                            content={getMemoDisplayContent(modalMemo.content)}
+                                            variant="modal"
+                                            labels={labels}
+                                            checklistDisabled={Boolean(modalMemo.deleted_at) || checklistSavingIds.has(modalMemo.id)}
+                                            onToggleChecklist={(lineNumber, checked) => {
+                                                handleToggleChecklist(modalMemo.id, modalMemo.content, lineNumber, checked, modalMemo.updated_at)
+                                            }}
+                                        />
                                         <div className="space-y-1 border-t border-zinc-100 dark:border-zinc-800 pt-3 text-xs text-zinc-500 dark:text-zinc-400">
                                             <p>
                                                 {labels.createdAt}:{' '}
