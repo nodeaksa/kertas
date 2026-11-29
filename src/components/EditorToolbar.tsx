@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEvent } from 'react'
-import { Code2, Image as ImageIcon, Paperclip } from 'lucide-react'
+import { Code2, Image as ImageIcon, ListChecks, Paperclip } from 'lucide-react'
 import type { AppLabels, UploadPurpose } from '@/types/kertas'
 
 type EditorToolbarProps = {
@@ -41,7 +41,9 @@ export default function EditorToolbar({
             <button type="button" title={labels.javascriptBlock} aria-label={labels.javascriptBlock} onMouseDown={(event) => event.preventDefault()} onClick={insert('```js\n\n```')} className={buttonClass}>
                 <Code2 className="h-4 w-4" />
             </button>
-            <button type="button" title={labels.checklistMarkdown} aria-label={labels.checklistMarkdown} onMouseDown={(event) => event.preventDefault()} onClick={insert('- [ ] ')} className="rounded-lg px-1 py-1 text-xs font-semibold transition hover:bg-zinc-100 sm:px-1.5 dark:hover:bg-zinc-800">Mk</button>
+            <button type="button" title={labels.checklistMarkdown} aria-label={labels.checklistMarkdown} onMouseDown={(event) => event.preventDefault()} onClick={insert('- [ ] ')} className={buttonClass}>
+                <ListChecks className="h-4 w-4" />
+            </button>
         </div>
     )
 }

@@ -17,7 +17,9 @@ export async function createClient() {
                         cookiesToSet.forEach(({ name, value, options }) =>
                             cookieStore.set(name, value, options)
                         )
-                    } catch { }
+                    } catch {
+                        // Server Component rendering cannot persist cookies; Route Handlers or Server Functions can.
+                    }
                 },
             },
         }

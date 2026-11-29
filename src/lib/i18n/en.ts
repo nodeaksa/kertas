@@ -10,7 +10,7 @@ export const enLabels: AppLabels = {
     unpin: 'Unpin',
     favorite: 'Favorite',
     unfavorite: 'Remove from favorites',
-    pinLimitReached: 'You can pin up to 5 notes.',
+    pinLimitReached: 'You can pin up to {count} notes.',
     pinnedAdded: 'Note pinned.',
     pinnedRemoved: 'Note unpinned.',
     favoriteAdded: 'Added to favorites.',

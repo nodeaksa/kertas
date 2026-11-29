@@ -10,7 +10,7 @@ export const idLabels: AppLabels = {
     unpin: 'Lepas pin',
     favorite: 'Favorit',
     unfavorite: 'Hapus dari favorit',
-    pinLimitReached: 'Maksimal 5 catatan yang bisa di-pin.',
+    pinLimitReached: 'Maksimal {count} catatan yang bisa di-pin.',
     pinnedAdded: 'Catatan di-pin.',
     pinnedRemoved: 'Pin dilepas.',
     favoriteAdded: 'Ditambahkan ke favorit.',

@@ -29,6 +29,7 @@ import type {
 import { replaceChecklistItem, replaceResourceReferences } from '@/lib/markdown'
 import { isTextEntryTarget, renamePastedFile } from '@/lib/pasteFiles'
 import { getLabels } from '@/lib/i18n'
+import { MAX_PINNED_MEMOS } from '@/lib/constants'
 import useBackLayer from '@/lib/useBackLayer'
 
 const PAGE_SIZE = 20
@@ -889,8 +890,8 @@ export default function HomePage() {
             return
         }
         const isPinned = Boolean(memo.pinned_at)
-        if (!isPinned && pinnedMemos.length >= 5) {
-            reportError(labels.pinLimitReached)
+        if (!isPinned && pinnedMemos.length >= MAX_PINNED_MEMOS) {
+            reportError(labels.pinLimitReached.replace('{count}', String(MAX_PINNED_MEMOS)))
             return
         }
 
