@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-11-29
+
+### Changed
+
+- Memusatkan render Markdown dan merapikan i18n.
+
+### Fixed
+
+- Tautan di live preview editor kini biru dan membuka tab baru.
+- Ikon checklist toolbar konsisten dengan tombol lain.
+
 ## [1.5.1] - 2026-11-28
 
 ### Fixed
@@ -189,6 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.5.2]: https://github.com/nodeaksa/kertas/releases/tag/v1.5.2
 [1.5.1]: https://github.com/nodeaksa/kertas/releases/tag/v1.5.1
 [1.5.0]: https://github.com/nodeaksa/kertas/releases/tag/v1.5.0
 [1.4.0]: https://github.com/nodeaksa/kertas/releases/tag/v1.4.0
