@@ -267,7 +267,7 @@ export default function MemoCard({
             )}
             <div
                 ref={memoContentRef}
-                className={isExpanded ? '' : 'max-h-[calc(1.625em*15)] overflow-hidden md:max-h-[calc(1.625em*20)]'}
+                className={`text-sm leading-relaxed ${isExpanded ? '' : 'max-h-[calc(1.625em*15)] overflow-hidden md:max-h-[calc(1.625em*20)]'}`}
             >
                 <MarkdownContent
                     content={displayContent}
