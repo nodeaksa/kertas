@@ -9,7 +9,6 @@ type MemoCardProps = {
     memo: Memo
     activeTab: ActiveTab
     labels: AppLabels
-    language: 'id' | 'en'
     openMenuId: string | null
     setOpenMenuId: Dispatch<SetStateAction<string | null>>
     setEditingMemo: Dispatch<SetStateAction<boolean>>
@@ -30,7 +29,6 @@ export default function MemoCard({
     memo,
     activeTab,
     labels,
-    language,
     openMenuId,
     setOpenMenuId,
     setEditingMemo,
@@ -296,7 +294,7 @@ export default function MemoCard({
                 </button>
             )}
             <div className="text-[11px] text-gray-400 dark:text-zinc-500 pt-1">
-                {new Date(memo.created_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US', {
+                {new Date(memo.created_at).toLocaleString(labels.dateLocale, {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',

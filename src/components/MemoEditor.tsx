@@ -16,7 +16,6 @@ type MemoEditorProps = {
     handleSaveMemo: () => void
     submitting: boolean
     labels: AppLabels
-    language: 'id' | 'en'
     onEditorFocus: () => void
     onPasteFiles: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
 }
@@ -31,7 +30,6 @@ export default function MemoEditor({
     handleSaveMemo,
     submitting,
     labels,
-    language,
     onEditorFocus,
     onPasteFiles,
 }: MemoEditorProps) {
@@ -90,7 +88,7 @@ export default function MemoEditor({
                         openUploadPicker={openUploadPicker}
                         insertSnippet={insertSnippet}
                         onEditorFocus={onEditorFocus}
-                        language={language}
+                        labels={labels}
                     />
                     <button
                         type="button"

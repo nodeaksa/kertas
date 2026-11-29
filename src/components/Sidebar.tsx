@@ -21,7 +21,7 @@ import {
     Trash2,
     X,
 } from 'lucide-react'
-import type { ActiveTab, AppLabels, CalendarDay, Language, TagCount } from '@/types/kertas'
+import type { ActiveTab, AppLabels, CalendarDay, TagCount } from '@/types/kertas'
 
 type SidebarProps = {
     mobileMenuOpen: boolean
@@ -41,7 +41,6 @@ type SidebarProps = {
     handleTagClick: (tag: string | null) => void
     calDate: Date | null
     setCalDate: Dispatch<SetStateAction<Date | null>>
-    language: Language
     calendarDays: CalendarDay[]
     dailyCounts: Record<string, number>
     selectedDate: string | null
@@ -66,7 +65,6 @@ export default function Sidebar({
     handleTagClick,
     calDate,
     setCalDate,
-    language,
     calendarDays,
     dailyCounts,
     selectedDate,
@@ -97,7 +95,7 @@ export default function Sidebar({
                 <div className="flex items-center gap-2.5">
                     <button
                         type="button"
-                        aria-label={mobileMenuOpen ? (language === 'id' ? 'Tutup menu' : 'Close menu') : (language === 'id' ? 'Buka menu' : 'Open menu')}
+                        aria-label={mobileMenuOpen ? labels.closeMenu : labels.openMenu}
                         aria-expanded={mobileMenuOpen}
                         onClick={() => setMobileMenuOpen((open) => !open)}
                         className="p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 rounded-lg"
@@ -162,7 +160,7 @@ export default function Sidebar({
                             </button>
                             <button
                                 type="button"
-                                aria-label={language === 'id' ? 'Tutup menu' : 'Close menu'}
+                                aria-label={labels.closeMenu}
                                 onClick={() => setMobileMenuOpen(false)}
                                 className="lg:hidden p-1 text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
                             >
@@ -252,7 +250,7 @@ export default function Sidebar({
                                     <ChevronLeft className="w-3.5 h-3.5" />
                                 </button>
                                 <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 capitalize">
-                                    {calDate.toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
+                                    {calDate.toLocaleDateString(labels.dateLocale, {
                                         month: 'long',
                                         year: 'numeric',
                                     })}

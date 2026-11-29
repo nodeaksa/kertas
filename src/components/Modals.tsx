@@ -7,7 +7,7 @@ import MarkdownContent from '@/components/MarkdownContent'
 import { replaceChecklistItem } from '@/lib/markdown'
 import useBackLayer from '@/lib/useBackLayer'
 import useVisualViewportVars from '@/lib/useVisualViewportVars'
-import type { AppLabels, DeleteTarget, Language, Memo, UploadPurpose } from '@/types/kertas'
+import type { AppLabels, DeleteTarget, Memo, UploadPurpose } from '@/types/kertas'
 
 function useDelayedPresence<T>(value: T | null, duration = 220) {
     const [item, setItem] = useState(value)
@@ -65,7 +65,6 @@ type ModalsProps = {
     handleToggleChecklist: (memoId: string, content: string, lineNumber: number, checked: boolean, updatedAt?: string | null) => void
     checklistSavingIds: Set<string>
     labels: AppLabels
-    language: Language
     error: string | null
     getMemoDisplayContent: (content: string) => string
     deleteTarget: DeleteTarget | null
@@ -91,7 +90,6 @@ export default function Modals({
     handleToggleChecklist,
     checklistSavingIds,
     labels,
-    language,
     error,
     getMemoDisplayContent,
     deleteTarget,
@@ -138,37 +136,29 @@ export default function Modals({
     const confirmTitle = !modalDeleteTarget
         ? ''
         : isMoveToTrash
-            ? (language === 'id' ? 'Pindahkan ke Sampah?' : 'Move to Trash?')
+            ? labels.confirmMoveToTrashTitle
             : modalDeleteTarget.type === 'memo'
-                ? (language === 'id' ? 'Hapus Catatan?' : 'Delete Note?')
+                ? labels.confirmDeleteNoteTitle
                 : modalDeleteTarget.type === 'resource'
-                    ? (language === 'id' ? 'Hapus Lampiran?' : 'Delete Attachment?')
-                    : (language === 'id' ? 'Kosongkan Sampah?' : 'Empty Trash?')
+                    ? labels.confirmDeleteAttachmentTitle
+                    : labels.confirmEmptyTrashTitle
     const confirmDescription = !modalDeleteTarget
         ? ''
         : isMoveToTrash
-            ? (language === 'id'
-                ? 'Catatan di Sampah tidak akan dihapus otomatis. Kamu dapat memulihkannya atau menghapusnya permanen secara manual kapan saja.'
-                : 'Notes in Trash are not deleted automatically. You can restore or permanently delete them manually at any time.')
+            ? labels.confirmMoveToTrashDescription
             : modalDeleteTarget.type === 'memo'
-                ? (language === 'id'
-                    ? 'Catatan ini akan dihapus secara permanen dan tidak bisa dikembalikan.'
-                    : 'This note will be permanently deleted and cannot be recovered.')
+                ? labels.confirmDeleteNoteDescription
                 : modalDeleteTarget.type === 'resource'
-                    ? (language === 'id'
-                        ? `Lampiran "${deleteResourceName ?? ''}" akan dihapus secara permanen dan tidak dapat dipulihkan.`
-                        : `Attachment "${deleteResourceName ?? ''}" will be permanently deleted and cannot be recovered.`)
-                    : (language === 'id'
-                        ? 'Semua catatan di Sampah dan lampirannya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.'
-                        : 'All notes in Trash and their attachments will be permanently deleted. This cannot be undone.')
+                    ? labels.confirmDeleteAttachmentDescription.replace('{name}', deleteResourceName ?? '')
+                    : labels.confirmEmptyTrashDescription
     const confirmActionLabel = !modalDeleteTarget
         ? ''
         : confirmLoading
             ? (isMoveToTrash
-                ? (language === 'id' ? 'Memindahkan...' : 'Moving...')
-                : (language === 'id' ? 'Menghapus...' : 'Deleting...'))
+                ? labels.moving
+                : labels.deleting)
             : isMoveToTrash
-                ? (language === 'id' ? 'Pindahkan' : 'Move')
+                ? labels.move
                 : modalDeleteTarget.type === 'emptyTrash'
                     ? labels.emptyTrash
                     : labels.delete
@@ -279,7 +269,7 @@ export default function Modals({
                                         />
                                     ) : (
                                         <p className="text-sm italic text-zinc-400 dark:text-zinc-500">
-                                            {language === 'id' ? 'Tidak ada konten untuk dipratinjau.' : 'No content to preview.'}
+                                            {labels.noPreviewContent}
                                         </p>
                                     )}
                                 </div>
@@ -291,7 +281,7 @@ export default function Modals({
                                                 openUploadPicker={openUploadPicker}
                                                 insertSnippet={insertSnippet}
                                                 onEditorFocus={onEditorFocus}
-                                                language={language}
+                                                labels={labels}
                                             />
                                         ) : (
                                             <div />
@@ -313,7 +303,7 @@ export default function Modals({
                                             disabled={!editContent.trim()}
                                             className="shrink-0 whitespace-nowrap rounded-xl bg-zinc-900 px-2 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 sm:px-4 sm:py-2 sm:text-sm dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
                                         >
-                                            <span className="sm:hidden">{language === 'id' ? 'Simpan' : 'Save'}</span>
+                                            <span className="sm:hidden">{labels.saveShort}</span>
                                             <span className="hidden sm:inline">{labels.save}</span>
                                         </button>
                                     </div>
@@ -349,12 +339,12 @@ export default function Modals({
                                         <div className="space-y-1 border-t border-zinc-100 dark:border-zinc-800 pt-3 text-xs text-zinc-500 dark:text-zinc-400">
                                             <p>
                                                 {labels.createdAt}:{' '}
-                                                {new Date(modalMemo.created_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}
+                                                {new Date(modalMemo.created_at).toLocaleString(labels.dateLocale)}
                                             </p>
                                             <p>
                                                 {labels.updatedAt}:{' '}
                                                 {modalMemo.updated_at
-                                                    ? new Date(modalMemo.updated_at).toLocaleString(language === 'id' ? 'id-ID' : 'en-US')
+                                                    ? new Date(modalMemo.updated_at).toLocaleString(labels.dateLocale)
                                                     : labels.notUpdated}
                                             </p>
                                         </div>
@@ -424,7 +414,7 @@ export default function Modals({
                                 onClick={() => setDeleteTarget(null)}
                                 className="rounded-xl border border-zinc-200 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                             >
-                                {language === 'id' ? 'Batal' : 'Cancel'}
+                                {labels.cancel}
                             </button>
                             <button
                                 type="button"

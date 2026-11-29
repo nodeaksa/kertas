@@ -159,4 +159,35 @@ export type AppLabels = {
     imageAttachmentAlt: string
     toggleChecklist: string
     memoPlaceholder: string
+    dateLocale: string
+    uploadImage: string
+    uploadAttachment: string
+    javascriptBlock: string
+    checklistMarkdown: string
+    openMenu: string
+    closeMenu: string
+    confirmMoveToTrashTitle: string
+    confirmDeleteNoteTitle: string
+    confirmDeleteAttachmentTitle: string
+    confirmEmptyTrashTitle: string
+    confirmMoveToTrashDescription: string
+    confirmDeleteNoteDescription: string
+    confirmDeleteAttachmentDescription: string
+    confirmEmptyTrashDescription: string
+    moving: string
+    deleting: string
+    move: string
+    noPreviewContent: string
+    saveShort: string
+    successMemoMovedToTrash: string
+    successMemoCopied: string
+    clipboardCopyError: string
+    successMemoRestored: string
+    successTrashEmptied: string
+    successMemoDeletedPermanently: string
+    successAttachmentDeleted: string
+    checklistUpdateError: string
+    checklistConflictError: string
+    checklistSaveError: string
+    uploading: string
 }

@@ -976,7 +976,7 @@ export default function HomePage() {
         setSelectedMemo((current) => current?.id === memo.id ? null : current)
         setRandomMemo((current) => current?.id === memo.id ? null : current)
         await Promise.all([fetchMemoCounts(), fetchTags(), fetchDailyCounts()])
-        setSuccessMessage(language === 'id' ? 'Catatan dipindahkan ke Sampah.' : 'Note moved to Trash.')
+        setSuccessMessage(labels.successMemoMovedToTrash)
         return true
     }
 
@@ -993,11 +993,9 @@ export default function HomePage() {
     const handleCopyMemo = async (memo: Memo) => {
         try {
             await navigator.clipboard.writeText(memo.content)
-            setSuccessMessage(language === 'id' ? 'Catatan disalin.' : 'Note copied.')
+            setSuccessMessage(labels.successMemoCopied)
         } catch {
-            reportError(language === 'id'
-                ? 'Gagal menyalin. Izinkan akses clipboard lalu coba lagi.'
-                : 'Could not copy. Allow clipboard access and try again.')
+            reportError(labels.clipboardCopyError)
         }
     }
 
@@ -1022,7 +1020,7 @@ export default function HomePage() {
 
         setMemos((current) => current.filter((memo) => memo.id !== id))
         await Promise.all([fetchMemoCounts(), fetchTags(), fetchDailyCounts()])
-        setSuccessMessage(language === 'id' ? 'Catatan dipulihkan.' : 'Note restored.')
+        setSuccessMessage(labels.successMemoRestored)
     }
 
     const handlePermanentDeleteMemo = (id: string) => {
@@ -1099,8 +1097,8 @@ export default function HomePage() {
                 setRandomMemo((current) => current && memosToDelete.some((memo) => memo.id === current.id) ? null : current)
                 await Promise.all([fetchMemoCounts(), fetchTags(), fetchDailyCounts()])
                 setSuccessMessage(deleteTarget.type === 'emptyTrash'
-                    ? (language === 'id' ? 'Sampah berhasil dikosongkan.' : 'Trash emptied.')
-                    : (language === 'id' ? 'Catatan dihapus permanen.' : 'Note permanently deleted.'))
+                    ? labels.successTrashEmptied
+                    : labels.successMemoDeletedPermanently)
             } else if (deleteTarget.type === 'resource') {
                 if (deleteTarget.filePath) {
                     const { error } = await supabase
@@ -1131,7 +1129,7 @@ export default function HomePage() {
                 }
 
                 setResources((current) => current.filter((resource) => resource.id !== deleteTarget.id))
-                setSuccessMessage(language === 'id' ? 'Lampiran berhasil dihapus.' : 'Attachment deleted.')
+                setSuccessMessage(labels.successAttachmentDeleted)
             }
 
             setDeleteTarget(null)
@@ -1193,9 +1191,7 @@ export default function HomePage() {
 
         const updatedContent = replaceChecklistItem(memoContent, lineNumber, checked)
         if (updatedContent === null) {
-            reportError(language === 'id'
-                ? 'Status checklist tidak dapat diperbarui. Muat ulang catatan dan coba lagi.'
-                : 'The checklist item could not be updated. Reload the note and try again.')
+            reportError(labels.checklistUpdateError)
             return
         }
 
@@ -1216,9 +1212,7 @@ export default function HomePage() {
                 return
             }
             if (!data) {
-                reportError(language === 'id'
-                    ? 'Catatan berubah atau tidak dapat diakses. Muat ulang sebelum mengubah checklist.'
-                    : 'The note changed or is no longer available. Reload before changing its checklist.')
+                reportError(labels.checklistConflictError)
                 return
             }
 
@@ -1226,9 +1220,7 @@ export default function HomePage() {
             setMemos((current) => current.map((memo) => memo.id === memoId ? updatedMemo : memo))
             setSelectedMemo((current) => current?.id === memoId ? updatedMemo : current)
         } catch {
-            reportError(language === 'id'
-                ? 'Checklist gagal disimpan. Periksa koneksi lalu coba lagi.'
-                : 'The checklist could not be saved. Check your connection and try again.')
+            reportError(labels.checklistSaveError)
         } finally {
             checklistSavingRef.current.delete(memoId)
             setChecklistSavingIds(new Set(checklistSavingRef.current))
@@ -1319,7 +1311,7 @@ export default function HomePage() {
 
         const jobs = pasted.map((file, index) => ({
             file: renamePastedFile(file, index),
-            placeholder: `[${language === 'id' ? 'Mengunggah' : 'Uploading'}... ${crypto.randomUUID().slice(0, 8)}]`,
+            placeholder: `[${labels.uploading}... ${crypto.randomUUID().slice(0, 8)}]`,
         }))
         const inserted = jobs.map((job) => job.placeholder).join('\n')
         setValue(`${currentValue.slice(0, start)}${inserted}${currentValue.slice(end)}`)
@@ -1554,7 +1546,6 @@ export default function HomePage() {
             memo={memo}
             activeTab={activeTab}
             labels={labels}
-            language={language}
             openMenuId={openMenuId}
             setOpenMenuId={setOpenMenuId}
             setEditingMemo={setEditingMemo}
@@ -1679,7 +1670,6 @@ export default function HomePage() {
                 handleTagClick={handleTagClick}
                 calDate={calDate}
                 setCalDate={setCalDate}
-                language={language}
                 calendarDays={calendarDays}
                 dailyCounts={dailyCounts}
                 selectedDate={selectedDate}
@@ -1746,10 +1736,10 @@ export default function HomePage() {
                 {activeTab === 'settings' ? (
                     <SettingsView
                         labels={labels}
+                        language={language}
                         profileUsername={profileUsername}
                         setProfileUsername={setProfileUsername}
                         handleSaveProfile={handleSaveProfile}
-                        language={language}
                         setLanguage={setLanguage}
                         theme={theme}
                         handleThemeChange={handleThemeChange}
@@ -1934,7 +1924,6 @@ export default function HomePage() {
                                 handleSaveMemo={handleSaveMemo}
                                 submitting={submitting}
                                 labels={labels}
-                                language={language}
                                 onPasteFiles={(event) => handleEditorPaste(event, 'memo')}
                                 onEditorFocus={() => {
                                     activeEditorTargetRef.current = 'memo'
@@ -2036,7 +2025,6 @@ export default function HomePage() {
                 handleToggleChecklist={handleToggleChecklist}
                 checklistSavingIds={checklistSavingIds}
                 labels={labels}
-                language={language}
                 error={error}
                 getMemoDisplayContent={getMemoDisplayContent}
                 deleteTarget={deleteTarget}
