@@ -45,6 +45,29 @@ body {
     margin-top: 0.25rem;
   }
 
+  .markdown-body li.task-list-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.5rem;
+    list-style: none;
+  }
+
+  .markdown-body li.task-list-item > input[type="checkbox"] {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0.35em 0 0;
+  }
+
+  .markdown-body li.task-list-item > p,
+  .markdown-body li.task-list-item > ul {
+    grid-column: 1 / -1;
+  }
+
+  .markdown-body li.task-list-item > p {
+    margin: 0;
+  }
+
   .markdown-body p + p {
     margin-top: 0.75rem;
   }
@@ -119,37 +142,39 @@ body {
   .tiptap-editor-content ul[data-type="taskList"] {
     list-style: none;
     padding-left: 0;
+    margin-left: 0;
   }
 
-  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] {
-    display: grid;
-    grid-template-columns: 1rem minmax(0, 1fr);
-    align-items: start;
-    column-gap: 0.45rem;
+  .tiptap-editor-content ul[data-type="taskList"] > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    white-space: normal;
   }
 
-  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] > label {
-    grid-column: 1;
-    grid-row: 1;
+  .tiptap-editor-content ul[data-type="taskList"] > li > label {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
-    justify-content: center;
-    margin-top: 0.25rem;
+    width: auto;
+    margin: 0;
+    height: 1.625em;
     user-select: none;
   }
 
-  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] > div {
-    grid-column: 2;
-    grid-row: 1;
+  .tiptap-editor-content ul[data-type="taskList"] > li > div {
+    flex: 1 1 0%;
     min-width: 0;
   }
 
-  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] > div > p {
+  .tiptap-editor-content ul[data-type="taskList"] > li > div > p,
+  .tiptap-editor-content ul[data-type="taskList"] > li > div > p + p {
     margin: 0;
   }
 
   .tiptap-editor-content ul[data-type="taskList"] input[type="checkbox"] {
     margin: 0;
+    cursor: pointer;
   }
 
   .tiptap-editor-content pre {
