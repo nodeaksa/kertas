@@ -82,6 +82,7 @@ export const enLabels: AppLabels = {
     write: 'Write',
     preview: 'Preview',
     imageAttachmentAlt: 'Image attachment',
+    removeResourceFromMemo: 'Remove from note',
     toggleChecklist: 'Toggle checklist item',
     memoPlaceholder: 'What is on your mind?',
     dateLocale: 'en-US',

@@ -1,30 +1,34 @@
 'use client'
 
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { useLayoutEffect, useState } from 'react'
-import type { AppLabels, UploadPurpose } from '@/types/kertas'
+import { useState } from 'react'
+import type { AppLabels, Resource, UploadPurpose } from '@/types/kertas'
 import EditorToolbar from '@/components/EditorToolbar'
 import MarkdownContent from '@/components/MarkdownContent'
+import RichMarkdownEditor, { type RichMarkdownEditorHandle } from '@/components/RichMarkdownEditor'
+import { replaceResourceReferences } from '@/lib/markdown'
 
 type MemoEditorProps = {
     memoEditorRef: RefObject<HTMLDivElement | null>
-    memoTextareaRef: RefObject<HTMLTextAreaElement | null>
+    memoRichRef: RefObject<RichMarkdownEditorHandle | null>
     content: string
     setContent: Dispatch<SetStateAction<string>>
+    resources: Resource[]
     openUploadPicker: (purpose: UploadPurpose, imagesOnly?: boolean) => void
     insertSnippet: (snippet: string) => void
     handleSaveMemo: () => void
     submitting: boolean
     labels: AppLabels
     onEditorFocus: () => void
-    onPasteFiles: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
+    onPasteFiles: (files: File[]) => void
 }
 
 export default function MemoEditor({
     memoEditorRef,
-    memoTextareaRef,
+    memoRichRef,
     content,
     setContent,
+    resources,
     openUploadPicker,
     insertSnippet,
     handleSaveMemo,
@@ -34,29 +38,9 @@ export default function MemoEditor({
     onPasteFiles,
 }: MemoEditorProps) {
     const [live, setLive] = useState(false)
-
-    useLayoutEffect(() => {
-        const textarea = memoTextareaRef.current
-        if (!textarea) return
-
-        const resize = () => {
-            const lineHeight = Number.parseFloat(window.getComputedStyle(textarea).lineHeight) || 24
-            const viewportHeight = window.visualViewport?.height ?? window.innerHeight
-            const maxHeight = Math.min(lineHeight * 6, Math.max(lineHeight, viewportHeight * 0.4))
-            textarea.style.height = 'auto'
-            const contentHeight = textarea.scrollHeight
-            textarea.style.height = `${Math.min(contentHeight, maxHeight)}px`
-            textarea.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden'
-        }
-
-        resize()
-        window.addEventListener('resize', resize)
-        window.visualViewport?.addEventListener('resize', resize)
-        return () => {
-            window.removeEventListener('resize', resize)
-            window.visualViewport?.removeEventListener('resize', resize)
-        }
-    }, [content, memoTextareaRef])
+    const previewContent = replaceResourceReferences(content, (path) =>
+        resources.find((resource) => resource.storage_path === path)?.signedUrl,
+    )
 
     return (
         <div ref={memoEditorRef} className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#18181b]">
@@ -66,19 +50,23 @@ export default function MemoEditor({
                     {submitting ? labels.saving : labels.saveMemo}
                 </button>
             </div>
-            <textarea
-                ref={memoTextareaRef}
-                rows={1}
-                value={content}
-                onChange={(event) => setContent(event.target.value)}
-                onFocus={onEditorFocus}
-                onPaste={onPasteFiles}
-                placeholder={labels.memoPlaceholder}
-                className="block max-h-[min(9rem,40dvh)] w-full resize-none overflow-y-hidden border-0 bg-transparent p-0 text-sm leading-6 text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:bg-transparent dark:text-zinc-100 dark:placeholder:text-zinc-500"
-            />
+            <div className="min-h-24 w-full py-1">
+                <RichMarkdownEditor
+                    ref={memoRichRef}
+                    value={content}
+                    onChange={setContent}
+                    resources={resources}
+                    placeholder={labels.memoPlaceholder}
+                    ariaLabel={labels.memos}
+                    variant="editor"
+                    onFocus={onEditorFocus}
+                    onPasteFiles={onPasteFiles}
+                    className="text-sm leading-6 text-zinc-900 dark:text-zinc-100"
+                />
+            </div>
             {live && content.trim() && (
                 <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                    <MarkdownContent content={content} variant="editor" labels={labels} />
+                    <MarkdownContent content={previewContent} variant="editor" labels={labels} />
                 </div>
             )}
             <div className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
@@ -92,8 +80,8 @@ export default function MemoEditor({
                     />
                     <button
                         type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => setLive((v) => !v)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => setLive((value) => !value)}
                         className="rounded-lg px-1.5 py-1 text-xs font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
                     >
                         {live ? 'Tutup preview' : 'Preview'}

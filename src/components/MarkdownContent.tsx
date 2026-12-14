@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 import MarkdownLink from '@/components/MarkdownLink'
+import { preserveMarkdownBlankLines } from '@/lib/markdown'
 import type { AppLabels } from '@/types/kertas'
 
 type MarkdownNodeWithPosition = {
@@ -34,6 +35,7 @@ export default function MarkdownContent({
         a: MarkdownLink,
         img: ({ node, src, alt, ...props }) => {
             void node
+            if (variant === 'card') return null
             if (typeof src !== 'string' || src.trim() === '') return null
 
             return (
@@ -69,11 +71,12 @@ export default function MarkdownContent({
             />
         ),
     }
+    const displayContent = preserveMarkdownBlankLines(content)
 
     return (
         <div className={`markdown-body markdown-body--${variant}`}>
             <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={components}>
-                {content}
+                {displayContent}
             </ReactMarkdown>
         </div>
     )

@@ -82,6 +82,7 @@ export const idLabels: AppLabels = {
     write: 'Tulis',
     preview: 'Pratinjau',
     imageAttachmentAlt: 'Lampiran gambar',
+    removeResourceFromMemo: 'Lepas dari catatan',
     toggleChecklist: 'Ubah status checklist',
     memoPlaceholder: 'Berpikir tentang sesuatu?...',
     dateLocale: 'id-ID',

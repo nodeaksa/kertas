@@ -8,6 +8,7 @@ import { Paperclip, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import MemoCard from '@/components/MemoCard'
 import MemoEditor from '@/components/MemoEditor'
 import Modals from '@/components/Modals'
+import type { RichMarkdownEditorHandle } from '@/components/RichMarkdownEditor'
 import RightPanel from '@/components/RightPanel'
 import FileBridgeView from '@/components/FileBridgeView'
 import SettingsView from '@/components/SettingsView'
@@ -93,14 +94,10 @@ export default function HomePage() {
     const fileInputRef = useRef<HTMLInputElement>(null)
     const importInputRef = useRef<HTMLInputElement>(null)
     const memoEditorRef = useRef<HTMLDivElement>(null)
-    const memoTextareaRef = useRef<HTMLTextAreaElement>(null)
-    const editTextareaRef = useRef<HTMLTextAreaElement>(null)
+    const memoRichEditorRef = useRef<RichMarkdownEditorHandle>(null)
+    const editRichEditorRef = useRef<RichMarkdownEditorHandle>(null)
     const activeEditorTargetRef = useRef<'memo' | 'edit'>('memo')
-    const uploadTargetRef = useRef<{
-        target: 'memo' | 'edit'
-        selectionStart: number
-        selectionEnd: number
-    } | null>(null)
+    const uploadTargetRef = useRef<{ target: 'memo' | 'edit' } | null>(null)
     const memoFetchSequence = useRef(0)
     const memoListRef = useRef<Memo[]>([])
     const memoInitialRequestRef = useRef(false)
@@ -790,27 +787,10 @@ export default function HomePage() {
         setSubmitting(false)
     }
 
-    const insertSnippet = (
-        snippet: string,
-        target: 'memo' | 'edit' = activeEditorTargetRef.current,
-        selection?: { start: number; end: number },
-    ) => {
-        const textarea = target === 'memo' ? memoTextareaRef.current : editTextareaRef.current
-        const currentValue = target === 'memo' ? content : editContent
-        const start = selection?.start ?? textarea?.selectionStart ?? currentValue.length
-        const end = selection?.end ?? textarea?.selectionEnd ?? start
-        const updatedValue = `${currentValue.slice(0, start)}${snippet}${currentValue.slice(end)}`
-
-        if (target === 'memo') setContent(updatedValue)
-        else setEditContent(updatedValue)
-
-        const placeholderOffset = snippet.startsWith('```js\n\n')
-            ? snippet.indexOf('\n\n') + 1
-            : snippet.length
-        window.requestAnimationFrame(() => {
-            textarea?.focus()
-            textarea?.setSelectionRange(start + placeholderOffset, start + placeholderOffset)
-        })
+    const insertSnippet = (snippet: string, target: 'memo' | 'edit' = activeEditorTargetRef.current) => {
+        activeEditorTargetRef.current = target
+        const editor = target === 'memo' ? memoRichEditorRef.current : editRichEditorRef.current
+        editor?.insertSnippet(snippet)
     }
 
     const handleLogout = async () => {
@@ -1284,10 +1264,7 @@ export default function HomePage() {
         if (uploadPurpose !== 'library') {
             const target = uploadTargetRef.current
             if (target) {
-                insertSnippet(snippet, target.target, {
-                    start: target.selectionStart,
-                    end: target.selectionEnd,
-                })
+                insertSnippet(snippet, target.target)
             } else {
                 insertSnippet(snippet, uploadPurpose)
             }
@@ -1298,24 +1275,17 @@ export default function HomePage() {
         setSubmitting(false)
     }
 
-    const handleEditorPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>, target: 'memo' | 'edit') => {
-        const pasted = Array.from(event.clipboardData.files)
+    const handleEditorPaste = (pasted: File[], target: 'memo' | 'edit') => {
         if (pasted.length === 0 || !userId) return
-        event.preventDefault()
         if (submitting) return
 
-        const textarea = event.currentTarget
-        const currentValue = target === 'memo' ? content : editContent
         const setValue = target === 'memo' ? setContent : setEditContent
-        const start = textarea.selectionStart
-        const end = textarea.selectionEnd
-
         const jobs = pasted.map((file, index) => ({
             file: renamePastedFile(file, index),
             placeholder: `[${labels.uploading}... ${crypto.randomUUID().slice(0, 8)}]`,
         }))
         const inserted = jobs.map((job) => job.placeholder).join('\n')
-        setValue(`${currentValue.slice(0, start)}${inserted}${currentValue.slice(end)}`)
+        insertSnippet(inserted, target)
 
         void (async () => {
             setSubmitting(true)
@@ -1499,14 +1469,8 @@ export default function HomePage() {
 
     const openUploadPicker = (purpose: UploadPurpose, imagesOnly = false) => {
         const target = purpose === 'library' ? null : purpose
-        const textarea = target === 'edit' ? editTextareaRef.current : memoTextareaRef.current
-        uploadTargetRef.current = target
-            ? {
-                target,
-                selectionStart: textarea?.selectionStart ?? (target === 'edit' ? editContent.length : content.length),
-                selectionEnd: textarea?.selectionEnd ?? (target === 'edit' ? editContent.length : content.length),
-            }
-            : null
+        uploadTargetRef.current = target ? { target } : null
+        if (target) activeEditorTargetRef.current = target
         setUploadPurpose(purpose)
         if (fileInputRef.current) fileInputRef.current.accept = imagesOnly ? 'image/*' : ''
         fileInputRef.current?.click()
@@ -1917,15 +1881,16 @@ export default function HomePage() {
                         {activeTab === 'memos' ? (
                             <MemoEditor
                                 memoEditorRef={memoEditorRef}
-                                memoTextareaRef={memoTextareaRef}
+                                memoRichRef={memoRichEditorRef}
                                 content={content}
                                 setContent={setContent}
+                                resources={resources}
                                 openUploadPicker={openUploadPicker}
                                 insertSnippet={insertSnippet}
                                 handleSaveMemo={handleSaveMemo}
                                 submitting={submitting}
                                 labels={labels}
-                                onPasteFiles={(event) => handleEditorPaste(event, 'memo')}
+                                onPasteFiles={(files) => handleEditorPaste(files, 'memo')}
                                 onEditorFocus={() => {
                                     activeEditorTargetRef.current = 'memo'
                                 }}
@@ -1987,7 +1952,7 @@ export default function HomePage() {
                     aria-label={labels.newMemo}
                     onClick={() => {
                         memoEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                        memoTextareaRef.current?.focus({ preventScroll: true })
+                        memoRichEditorRef.current?.focus()
                     }}
                     className="fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-zinc-900 text-white shadow-lg transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 sm:h-12 sm:w-auto sm:px-4 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:focus-visible:ring-zinc-100"
                 >
@@ -2015,8 +1980,8 @@ export default function HomePage() {
                 setEditingMemo={setEditingMemo}
                 editContent={editContent}
                 setEditContent={setEditContent}
-                editTextareaRef={editTextareaRef}
-                onPasteFiles={(event) => handleEditorPaste(event, 'edit')}
+                editRichRef={editRichEditorRef}
+                onPasteFiles={(files) => handleEditorPaste(files, 'edit')}
                 onEditorFocus={() => {
                     activeEditorTargetRef.current = 'edit'
                 }}
@@ -2024,6 +1989,7 @@ export default function HomePage() {
                 insertSnippet={insertSnippet}
                 handleSaveMemoEdit={handleSaveMemoEdit}
                 handleToggleChecklist={handleToggleChecklist}
+                resources={resources}
                 checklistSavingIds={checklistSavingIds}
                 labels={labels}
                 error={error}

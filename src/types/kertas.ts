@@ -157,6 +157,7 @@ export type AppLabels = {
     write: string
     preview: string
     imageAttachmentAlt: string
+    removeResourceFromMemo: string
     toggleChecklist: string
     memoPlaceholder: string
     dateLocale: string

@@ -1,13 +1,37 @@
 'use client'
 
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react'
-import { AlertTriangle, Pencil, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type RefObject, type SetStateAction } from 'react'
+import { AlertTriangle, Paperclip, Pencil, X } from 'lucide-react'
 import EditorToolbar from '@/components/EditorToolbar'
 import MarkdownContent from '@/components/MarkdownContent'
-import { replaceChecklistItem } from '@/lib/markdown'
+import RichMarkdownEditor, { type RichMarkdownEditorHandle } from '@/components/RichMarkdownEditor'
+import { hasMeaningfulMarkdownContent, replaceChecklistItem } from '@/lib/markdown'
+import { isImageResource } from '@/lib/fileTypes'
 import useBackLayer from '@/lib/useBackLayer'
 import useVisualViewportVars from '@/lib/useVisualViewportVars'
-import type { AppLabels, DeleteTarget, Memo, UploadPurpose } from '@/types/kertas'
+import type { AppLabels, DeleteTarget, Memo, Resource, UploadPurpose } from '@/types/kertas'
+
+function decodeResourcePath(encodedPath: string): string {
+    try {
+        return decodeURIComponent(encodedPath)
+    } catch {
+        return encodedPath
+    }
+}
+
+function getLinkedResources(content: string, resources: Resource[]): Resource[] {
+    const referencedPaths = new Set<string>()
+    for (const match of content.matchAll(/resource:\/\/([^\s)]+)/g)) {
+        referencedPaths.add(decodeResourcePath(match[1]))
+    }
+    return resources.filter((resource) => referencedPaths.has(resource.storage_path))
+}
+
+function removeResourceReferenceFromText(content: string, storagePath: string): string {
+    return content.replace(/!?\[((?:\\.|[^\]])*)\]\(resource:\/\/([^\s)]+)\)/g, (reference, _label: string, encodedPath: string) =>
+        decodeResourcePath(encodedPath) === storagePath ? '' : reference,
+    )
+}
 
 function useDelayedPresence<T>(value: T | null, duration = 220) {
     const [item, setItem] = useState(value)
@@ -56,13 +80,14 @@ type ModalsProps = {
     setEditingMemo: Dispatch<SetStateAction<boolean>>
     editContent: string
     setEditContent: Dispatch<SetStateAction<string>>
-    editTextareaRef: RefObject<HTMLTextAreaElement | null>
-    onPasteFiles: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void
+    editRichRef: RefObject<RichMarkdownEditorHandle | null>
+    onPasteFiles: (files: File[]) => void
     onEditorFocus: () => void
     openUploadPicker: (purpose: UploadPurpose, imagesOnly?: boolean) => void
     insertSnippet: (snippet: string) => void
     handleSaveMemoEdit: (event: FormEvent) => void
     handleToggleChecklist: (memoId: string, content: string, lineNumber: number, checked: boolean, updatedAt?: string | null) => void
+    resources: Resource[]
     checklistSavingIds: Set<string>
     labels: AppLabels
     error: string | null
@@ -81,13 +106,14 @@ export default function Modals({
     setEditingMemo,
     editContent,
     setEditContent,
-    editTextareaRef,
+    editRichRef,
     onPasteFiles,
     onEditorFocus,
     openUploadPicker,
     insertSnippet,
     handleSaveMemoEdit,
     handleToggleChecklist,
+    resources,
     checklistSavingIds,
     labels,
     error,
@@ -106,6 +132,8 @@ export default function Modals({
     const confirmBackdropTargetRef = useRef<EventTarget | null>(null)
     const [editTab, setEditTab] = useState<'write' | 'preview'>('write')
     const [prevEditingMemo, setPrevEditingMemo] = useState(editingMemo)
+    const [previewingResource, setPreviewingResource] = useState<Resource | null>(null)
+    const editLinkedResources = useMemo(() => getLinkedResources(editContent, resources), [editContent, resources])
     useVisualViewportVars(Boolean(selectedMemo))
     useBackLayer(Boolean(selectedMemo), () => setSelectedMemo(null))
     useBackLayer(Boolean(selectedMemo) && editingMemo, () => {
@@ -125,12 +153,17 @@ export default function Modals({
         if (!selectedMemo) return
 
         const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') setSelectedMemo(null)
+            if (event.key !== 'Escape') return
+            if (previewingResource) {
+                setPreviewingResource(null)
+                return
+            }
+            setSelectedMemo(null)
         }
 
         window.addEventListener('keydown', handleEscape)
         return () => window.removeEventListener('keydown', handleEscape)
-    }, [selectedMemo, setSelectedMemo])
+    }, [previewingResource, selectedMemo, setSelectedMemo])
 
     const isMoveToTrash = modalDeleteTarget?.type === 'moveToTrash'
     const confirmTitle = !modalDeleteTarget
@@ -239,26 +272,63 @@ export default function Modals({
                         {editingMemo ? (
                             <form onSubmit={handleSaveMemoEdit} className="flex min-h-0 flex-1 flex-col">
                                 <div className={`flex min-h-0 flex-1 flex-col ${editTab === 'write' ? '' : 'hidden'}`}>
-                                    <label className="flex min-h-0 flex-1 flex-col text-sm font-medium text-gray-700 dark:text-zinc-300">
-                                        <span className="sr-only">{labels.memos}</span>
-                                        <textarea
-                                            ref={editTextareaRef}
-                                            rows={12}
+                                    <div className="h-[calc(var(--vvh,100dvh)*0.5)] max-h-[calc(var(--vvh,100dvh)*0.5)] min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-900 focus-within:ring-2 focus-within:ring-zinc-400 sm:h-[60vh] sm:max-h-[60vh] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus-within:ring-zinc-600">
+                                        <RichMarkdownEditor
+                                            ref={editRichRef}
                                             value={editContent}
-                                            onChange={(event) => setEditContent(event.target.value)}
+                                            onChange={setEditContent}
+                                            resources={resources}
+                                            placeholder={labels.memoPlaceholder}
+                                            ariaLabel={labels.memos}
+                                            variant="modal"
                                             onFocus={onEditorFocus}
-                                            onPaste={onPasteFiles}
-                                            className="h-[calc(var(--vvh,100dvh)*0.5)] max-h-[calc(var(--vvh,100dvh)*0.5)] min-h-0 w-full flex-1 resize-none overflow-y-auto rounded-xl border border-zinc-200 p-3 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-400 sm:h-[60vh] sm:max-h-[60vh] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-zinc-600"
-                                            required={editTab === 'write'}
+                                            onPasteFiles={onPasteFiles}
+                                            className="min-h-full text-sm leading-6"
                                         />
-                                    </label>
+                                    </div>
                                 </div>
+                                {editTab === 'write' && editLinkedResources.length > 0 && (
+                                    <section aria-label={labels.resources} className="mt-2 shrink-0 rounded-2xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
+                                        <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+                                            <p className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                                                {labels.resources} <span className="font-normal text-zinc-400">({editLinkedResources.length})</span>
+                                            </p>
+                                        </div>
+                                        <div className="grid max-h-36 grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2 overflow-y-auto pr-1 sm:max-h-40">
+                                            {editLinkedResources.map((resource) => {
+                                                const imageResource = isImageResource(resource.mime_type, resource.filename)
+                                                return (
+                                                    <div key={resource.id} className="group relative min-w-0 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-sm dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-500">
+                                                        {imageResource && resource.signedUrl ? (
+                                                            <button type="button" onClick={() => setPreviewingResource(resource)} title={resource.filename} aria-label={`${labels.imageAttachmentAlt}: ${resource.filename}`} className="block w-full overflow-hidden bg-zinc-100 dark:bg-zinc-900">
+                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                <img src={resource.signedUrl} alt={resource.filename} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]" />
+                                                            </button>
+                                                        ) : (
+                                                            <a href={resource.signedUrl} target="_blank" rel="noreferrer" title={resource.filename} className="flex aspect-[4/3] items-center justify-center bg-zinc-100 text-zinc-500 transition hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800">
+                                                                <Paperclip className="h-6 w-6" />
+                                                            </a>
+                                                        )}
+                                                        <div className="flex min-w-0 items-center gap-1 px-1.5 py-1.5">
+                                                            <a href={resource.signedUrl} target="_blank" rel="noreferrer" title={resource.filename} className="min-w-0 flex-1 truncate text-[10px] font-medium text-zinc-700 hover:underline dark:text-zinc-200">
+                                                                {resource.filename}
+                                                            </a>
+                                                            <button type="button" onClick={() => setEditContent((current) => removeResourceReferenceFromText(current, resource.storage_path))} title={labels.removeResourceFromMemo} aria-label={`${labels.removeResourceFromMemo}: ${resource.filename}`} className="shrink-0 rounded-md p-1 text-zinc-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-400">
+                                                                <X className="h-3.5 w-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
+                                    </section>
+                                )}
                                 <div
                                     className={`h-[calc(var(--vvh,100dvh)*0.5)] max-h-[calc(var(--vvh,100dvh)*0.5)] min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-3 sm:h-[60vh] sm:max-h-[60vh] dark:border-zinc-700 dark:bg-zinc-900/50 ${
                                         editTab === 'preview' ? 'block' : 'hidden'
                                     }`}
                                 >
-                                    {editContent.trim() ? (
+                                    {hasMeaningfulMarkdownContent(editContent) ? (
                                         <MarkdownContent
                                             content={getMemoDisplayContent(editContent)}
                                             variant="modal"
@@ -361,6 +431,38 @@ export default function Modals({
                                 </div>
                             </div>
                         )}
+                    </section>
+                </div>
+            )}
+
+            {previewingResource?.signedUrl && (
+                <div
+                    role="presentation"
+                    onClick={() => setPreviewingResource(null)}
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-8"
+                >
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`${labels.imageAttachmentAlt}: ${previewingResource.filename}`}
+                        onClick={(event) => event.stopPropagation()}
+                        className="relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl"
+                    >
+                        <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-white">
+                            <p className="min-w-0 truncate text-sm font-medium">{previewingResource.filename}</p>
+                            <button
+                                type="button"
+                                aria-label={labels.close}
+                                onClick={() => setPreviewingResource(null)}
+                                className="shrink-0 rounded-lg p-2 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2 pb-2 sm:px-4 sm:pb-4">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={previewingResource.signedUrl} alt={previewingResource.filename} className="max-h-[calc(100dvh-7rem)] max-w-full rounded-lg object-contain" />
+                        </div>
                     </section>
                 </div>
             )}

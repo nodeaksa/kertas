@@ -77,6 +77,104 @@ body {
   .dark .markdown-body input[type="checkbox"] {
     accent-color: #f4f4f5;
   }
+
+  .tiptap-editor-content {
+    min-height: 6rem;
+    outline: none;
+    overflow-wrap: anywhere;
+  }
+
+  .tiptap-editor-content > p.is-editor-empty:first-child::before {
+    color: #a1a1aa;
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .dark .tiptap-editor-content > p.is-editor-empty:first-child::before {
+    color: #71717a;
+  }
+
+  .tiptap-editor-content h1,
+  .tiptap-editor-content h2,
+  .tiptap-editor-content h3 {
+    margin-block: 0.8em 0.35em;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .tiptap-editor-content h1 { font-size: 1.5em; }
+  .tiptap-editor-content h2 { font-size: 1.25em; }
+  .tiptap-editor-content h3 { font-size: 1.1em; }
+
+  .tiptap-editor-content ul,
+  .tiptap-editor-content ol {
+    padding-left: 1.4rem;
+  }
+
+  .tiptap-editor-content ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .tiptap-editor-content li[data-type="taskItem"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .tiptap-editor-content li[data-type="taskItem"] > label {
+    flex: 0 0 auto;
+    margin-top: 0.2em;
+    user-select: none;
+  }
+
+  .tiptap-editor-content li[data-type="taskItem"] > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tiptap-editor-content pre {
+    overflow-x: auto;
+    border-radius: 0.75rem;
+    background: #262b33;
+    padding: 0.75rem;
+    color: #f3f4f6;
+  }
+
+  .tiptap-editor-content pre code {
+    background: transparent;
+    padding: 0;
+  }
+
+  .markdown-body pre code .hljs-comment,
+  .markdown-body pre code .hljs-quote { color: #9ca3af; font-style: italic; }
+  .markdown-body pre code .hljs-keyword,
+  .markdown-body pre code .hljs-selector-tag { color: #c084fc; }
+  .markdown-body pre code .hljs-string,
+  .markdown-body pre code .hljs-attr { color: #86efac; }
+  .markdown-body pre code .hljs-number,
+  .markdown-body pre code .hljs-literal { color: #fdba74; }
+  .markdown-body pre code .hljs-title,
+  .markdown-body pre code .hljs-function { color: #93c5fd; }
+
+  .tiptap-editor-content blockquote {
+    margin-block: 0.75rem;
+    border-left: 3px solid #d4d4d8;
+    padding-left: 0.8rem;
+    color: #71717a;
+  }
+
+  .dark .tiptap-editor-content blockquote {
+    border-color: #52525b;
+    color: #a1a1aa;
+  }
+
+  .tiptap-editor-content img.ProseMirror-selectednode {
+    outline: 2px solid #71717a;
+    outline-offset: 3px;
+  }
 }
 
 html[data-font-size="small"] {

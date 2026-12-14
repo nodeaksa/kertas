@@ -51,6 +51,14 @@ export default function MemoCard({
     const memoContentRef = useRef<HTMLDivElement>(null)
     const isMenuOpen = openMenuId === memo.id
     const displayContent = getMemoDisplayContent(memo.content)
+    const imagePreviews = Array.from(
+        displayContent.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g),
+        (match) => ({ alt: match[1] || labels.imageAttachmentAlt, src: match[2] }),
+    ).filter((image, index, images) =>
+        image.src.trim() !== '' &&
+        !image.src.startsWith('resource://') &&
+        images.findIndex((candidate) => candidate.src === image.src) === index,
+    )
 
     useEffect(() => {
         let frame: number | undefined
@@ -263,6 +271,26 @@ export default function MemoCard({
                             #{tag}
                         </button>
                     ))}
+                </div>
+            )}
+            {imagePreviews.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={labels.imageAttachmentAlt}>
+                    {imagePreviews.slice(0, 4).map((image) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            key={image.src}
+                            src={image.src}
+                            alt={image.alt}
+                            loading="lazy"
+                            decoding="async"
+                            className="aspect-[4/3] w-full rounded-xl border border-zinc-200 bg-zinc-100 object-cover transition-transform duration-200 hover:scale-[1.02] dark:border-zinc-800 dark:bg-zinc-900"
+                        />
+                    ))}
+                    {imagePreviews.length > 4 && (
+                        <div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-sm font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                            +{imagePreviews.length - 4}
+                        </div>
+                    )}
                 </div>
             )}
             <div
