@@ -1,12 +1,9 @@
 'use client'
 
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { useState } from 'react'
 import type { AppLabels, Resource, UploadPurpose } from '@/types/kertas'
 import EditorToolbar from '@/components/EditorToolbar'
-import MarkdownContent from '@/components/MarkdownContent'
 import RichMarkdownEditor, { type RichMarkdownEditorHandle } from '@/components/RichMarkdownEditor'
-import { replaceResourceReferences } from '@/lib/markdown'
 
 type MemoEditorProps = {
     memoEditorRef: RefObject<HTMLDivElement | null>
@@ -37,11 +34,6 @@ export default function MemoEditor({
     onEditorFocus,
     onPasteFiles,
 }: MemoEditorProps) {
-    const [live, setLive] = useState(false)
-    const previewContent = replaceResourceReferences(content, (path) =>
-        resources.find((resource) => resource.storage_path === path)?.signedUrl,
-    )
-
     return (
         <div ref={memoEditorRef} className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#18181b]">
             <div className="mb-3 flex shrink-0 items-center justify-between gap-3 sm:hidden">
@@ -64,11 +56,6 @@ export default function MemoEditor({
                     className="text-sm leading-6 text-zinc-900 dark:text-zinc-100"
                 />
             </div>
-            {live && content.trim() && (
-                <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                    <MarkdownContent content={previewContent} variant="editor" labels={labels} />
-                </div>
-            )}
             <div className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                 <div className="min-w-0 flex-1 overflow-x-auto">
                     <EditorToolbar
@@ -78,14 +65,6 @@ export default function MemoEditor({
                         onEditorFocus={onEditorFocus}
                         labels={labels}
                     />
-                    <button
-                        type="button"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => setLive((value) => !value)}
-                        className="rounded-lg px-1.5 py-1 text-xs font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                    >
-                        {live ? 'Tutup preview' : 'Preview'}
-                    </button>
                 </div>
                 <button onClick={handleSaveMemo} disabled={submitting || !content.trim()} className="ml-auto hidden shrink-0 rounded-xl bg-zinc-900 px-5 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 sm:inline-flex dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500">
                     {submitting ? labels.saving : labels.saveMemo}

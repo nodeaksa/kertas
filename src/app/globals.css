@@ -80,8 +80,11 @@ body {
 
   .tiptap-editor-content {
     min-height: 6rem;
+    width: 100%;
     outline: none;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
+    white-space: pre-wrap;
   }
 
   .tiptap-editor-content > p.is-editor-empty:first-child::before {
