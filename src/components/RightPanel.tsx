@@ -28,7 +28,7 @@ export default function RightPanel({
     labels,
 }: RightPanelProps) {
     return (
-        <aside className="hidden xl:block w-72 p-6 border-l border-zinc-200 bg-white space-y-6 dark:bg-[#141416] dark:border-zinc-800">
+        <aside className="hidden xl:block h-full min-h-0 w-72 shrink-0 overflow-y-auto overscroll-contain p-6 border-l border-zinc-200 bg-white space-y-6 dark:bg-[#141416] dark:border-zinc-800">
             <div className="relative">
                 <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
                 <input

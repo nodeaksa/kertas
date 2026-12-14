@@ -135,7 +135,7 @@ export default function Sidebar({
             />
 
             <aside
-                className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-zinc-200 p-4 flex flex-col justify-between transition-transform duration-200 overflow-y-auto dark:bg-[#141416] dark:border-zinc-800 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+                className={`fixed lg:static inset-y-0 left-0 z-40 w-64 lg:h-full lg:min-h-0 lg:shrink-0 bg-white border-r border-zinc-200 p-4 flex flex-col justify-between transition-transform duration-200 overflow-y-auto overscroll-contain dark:bg-[#141416] dark:border-zinc-800 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
             >
                 <div className="space-y-5">
                     <div className="flex items-center justify-between relative">
@@ -321,7 +321,7 @@ export default function Sidebar({
                         </div>
                     </div>
                     <p className="mt-2 text-center text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
-                        kertas. v1.5.2
+                        kertas. v1.5.3
                     </p>
                 </div>
             </aside>

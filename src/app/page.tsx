@@ -1616,7 +1616,7 @@ export default function HomePage() {
     }
 
     return (
-        <div className="app-shell min-h-screen bg-zinc-50 text-zinc-900 flex flex-col lg:flex-row dark:bg-[#0f0f10] dark:text-zinc-100">
+        <div className="app-shell h-[100dvh] min-h-0 overflow-hidden bg-zinc-50 text-zinc-900 flex flex-col lg:flex-row dark:bg-[#0f0f10] dark:text-zinc-100">
             <Sidebar
                 mobileMenuOpen={mobileMenuOpen}
                 setMobileMenuOpen={setMobileMenuOpen}
@@ -1642,7 +1642,7 @@ export default function HomePage() {
             />
 
             {/* AREA TENGAH: EDITOR & FEED MEMO */}
-            <main className="flex-1 max-w-4xl mx-auto w-full p-3 sm:p-4 lg:p-6 space-y-5">
+            <main className="min-h-0 min-w-0 flex-1 max-w-4xl mx-auto w-full overflow-y-auto overscroll-contain p-3 sm:p-4 lg:p-6 space-y-5">
                 <div className="relative xl:hidden">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
                     <input
