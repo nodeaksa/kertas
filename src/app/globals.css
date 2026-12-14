@@ -121,21 +121,35 @@ body {
     padding-left: 0;
   }
 
-  .tiptap-editor-content li[data-type="taskItem"] {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.45rem;
+  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.45rem;
   }
 
-  .tiptap-editor-content li[data-type="taskItem"] > label {
-    flex: 0 0 auto;
-    margin-top: 0.2em;
+  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] > label {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.25rem;
     user-select: none;
   }
 
-  .tiptap-editor-content li[data-type="taskItem"] > div {
-    flex: 1 1 auto;
+  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] > div {
+    grid-column: 2;
+    grid-row: 1;
     min-width: 0;
+  }
+
+  .tiptap-editor-content ul[data-type="taskList"] > li[data-type="taskItem"] > div > p {
+    margin: 0;
+  }
+
+  .tiptap-editor-content ul[data-type="taskList"] input[type="checkbox"] {
+    margin: 0;
   }
 
   .tiptap-editor-content pre {
