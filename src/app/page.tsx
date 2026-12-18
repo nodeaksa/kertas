@@ -755,8 +755,8 @@ export default function HomePage() {
         return Array.from(new Set(matches.map((t) => t.slice(1).toLowerCase())))
     }
 
-    const handleSaveMemo = async () => {
-        if (!content.trim()) return
+    const handleSaveMemo = async (draftContent: string) => {
+        if (!draftContent.trim()) return
         const ownerId = userIdRef.current
         if (!ownerId) {
             reportError('Sesi pengguna tidak tersedia.')
@@ -764,11 +764,11 @@ export default function HomePage() {
         }
         setSubmitting(true)
 
-        const extractedTags = extractTags(content)
+        const extractedTags = extractTags(draftContent)
 
         const { error } = await supabase.from('memos').insert({
             user_id: ownerId,
-            content: content.trim(),
+            content: draftContent.trim(),
             tags: extractedTags,
             visibility: 'private',
         })
@@ -1125,11 +1125,11 @@ export default function HomePage() {
         setEditContent(memo.content)
     }
 
-    const handleSaveMemoEdit = async (event: React.FormEvent) => {
+    const handleSaveMemoEdit = async (event: React.FormEvent, draftContent: string) => {
         event.preventDefault()
-        if (!selectedMemo || !editContent.trim()) return
+        if (!selectedMemo || !draftContent.trim()) return
 
-        const updatedContent = editContent.trim()
+        const updatedContent = draftContent.trim()
         const updatedTags = extractTags(updatedContent)
         const { data, error } = await supabase
             .from('memos')
@@ -1286,6 +1286,8 @@ export default function HomePage() {
         }))
         const inserted = jobs.map((job) => job.placeholder).join('\n')
         insertSnippet(inserted, target)
+        const targetEditorRef = target === 'memo' ? memoRichEditorRef : editRichEditorRef
+        targetEditorRef.current?.flushChange()
 
         void (async () => {
             setSubmitting(true)

@@ -13,7 +13,7 @@ type MemoEditorProps = {
     resources: Resource[]
     openUploadPicker: (purpose: UploadPurpose, imagesOnly?: boolean) => void
     insertSnippet: (snippet: string) => void
-    handleSaveMemo: () => void
+    handleSaveMemo: (content: string) => void
     submitting: boolean
     labels: AppLabels
     onEditorFocus: () => void
@@ -34,11 +34,16 @@ export default function MemoEditor({
     onEditorFocus,
     onPasteFiles,
 }: MemoEditorProps) {
+    const saveCurrentMemo = () => {
+        const latestContent = memoRichRef.current?.flushChange() ?? content
+        handleSaveMemo(latestContent)
+    }
+
     return (
         <div ref={memoEditorRef} className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-[#18181b]">
             <div className="mb-3 flex shrink-0 items-center justify-between gap-3 sm:hidden">
                 <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">{labels.newMemo}</h2>
-                <button onClick={handleSaveMemo} disabled={submitting || !content.trim()} className="shrink-0 rounded-xl bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500">
+                <button onClick={saveCurrentMemo} disabled={submitting || !content.trim()} className="shrink-0 rounded-xl bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500">
                     {submitting ? labels.saving : labels.saveMemo}
                 </button>
             </div>
@@ -66,7 +71,7 @@ export default function MemoEditor({
                         labels={labels}
                     />
                 </div>
-                <button onClick={handleSaveMemo} disabled={submitting || !content.trim()} className="ml-auto hidden shrink-0 rounded-xl bg-zinc-900 px-5 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 sm:inline-flex dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500">
+                <button onClick={saveCurrentMemo} disabled={submitting || !content.trim()} className="ml-auto hidden shrink-0 rounded-xl bg-zinc-900 px-5 py-1.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 sm:inline-flex dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500">
                     {submitting ? labels.saving : labels.saveMemo}
                 </button>
             </div>

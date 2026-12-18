@@ -85,7 +85,7 @@ type ModalsProps = {
     onEditorFocus: () => void
     openUploadPicker: (purpose: UploadPurpose, imagesOnly?: boolean) => void
     insertSnippet: (snippet: string) => void
-    handleSaveMemoEdit: (event: FormEvent) => void
+    handleSaveMemoEdit: (event: FormEvent, draftContent: string) => void
     handleToggleChecklist: (memoId: string, content: string, lineNumber: number, checked: boolean, updatedAt?: string | null) => void
     resources: Resource[]
     checklistSavingIds: Set<string>
@@ -138,6 +138,7 @@ export default function Modals({
     useBackLayer(Boolean(selectedMemo), () => setSelectedMemo(null))
     useBackLayer(Boolean(selectedMemo) && editingMemo, () => {
         if (!selectedMemo) return
+        editRichRef.current?.flushChange()
         setEditContent(selectedMemo.content)
         setEditingMemo(false)
     })
@@ -242,7 +243,10 @@ export default function Modals({
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setEditTab('preview')}
+                                            onClick={() => {
+                                                editRichRef.current?.flushChange()
+                                                setEditTab('preview')
+                                            }}
                                             className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                                                 editTab === 'preview'
                                                     ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100'
@@ -270,7 +274,10 @@ export default function Modals({
                         )}
 
                         {editingMemo ? (
-                            <form onSubmit={handleSaveMemoEdit} className="flex min-h-0 flex-1 flex-col">
+                            <form
+                                onSubmit={(event) => handleSaveMemoEdit(event, editRichRef.current?.flushChange() ?? editContent)}
+                                className="flex min-h-0 flex-1 flex-col"
+                            >
                                 <div className={`flex min-h-0 flex-1 flex-col ${editTab === 'write' ? '' : 'hidden'}`}>
                                     <div className="h-[calc(var(--vvh,100dvh)*0.5)] max-h-[calc(var(--vvh,100dvh)*0.5)] min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-900 focus-within:ring-2 focus-within:ring-zinc-400 sm:h-[60vh] sm:max-h-[60vh] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus-within:ring-zinc-600">
                                         <RichMarkdownEditor
@@ -313,7 +320,10 @@ export default function Modals({
                                                             <a href={resource.signedUrl} target="_blank" rel="noreferrer" title={resource.filename} className="min-w-0 flex-1 truncate text-[10px] font-medium text-zinc-700 hover:underline dark:text-zinc-200">
                                                                 {resource.filename}
                                                             </a>
-                                                            <button type="button" onClick={() => setEditContent((current) => removeResourceReferenceFromText(current, resource.storage_path))} title={labels.removeResourceFromMemo} aria-label={`${labels.removeResourceFromMemo}: ${resource.filename}`} className="shrink-0 rounded-md p-1 text-zinc-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-400">
+                                                            <button type="button" onClick={() => {
+                                                                editRichRef.current?.flushChange()
+                                                                setEditContent((current) => removeResourceReferenceFromText(current, resource.storage_path))
+                                                            }} title={labels.removeResourceFromMemo} aria-label={`${labels.removeResourceFromMemo}: ${resource.filename}`} className="shrink-0 rounded-md p-1 text-zinc-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-400">
                                                                 <X className="h-3.5 w-3.5" />
                                                             </button>
                                                         </div>
@@ -361,6 +371,7 @@ export default function Modals({
                                         <button
                                             type="button"
                                             onClick={() => {
+                                                editRichRef.current?.flushChange()
                                                 setEditContent(modalMemo.content)
                                                 setEditingMemo(false)
                                             }}

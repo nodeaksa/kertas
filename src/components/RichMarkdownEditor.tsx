@@ -1,7 +1,7 @@
 'use client'
 
 import { Extension, type Editor } from '@tiptap/core'
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, startTransition, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
@@ -23,8 +23,11 @@ const lowlight = createLowlight(common)
 
 export type RichMarkdownEditorHandle = {
     focus: () => void
+    flushChange: () => string
     insertSnippet: (snippet: string) => void
 }
+
+const CHANGE_DEBOUNCE_MS = 400
 
 type RichMarkdownEditorProps = {
     value: string
@@ -220,6 +223,7 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
         ref,
     ) {
         const lastEmittedRef = useRef<string>(value)
+        const changeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
         const onChangeRef = useRef(onChange)
         const onFocusRef = useRef(onFocus)
         const onPasteFilesRef = useRef(onPasteFiles)
@@ -251,7 +255,10 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
                 (path) => urlMapRef.current.get(path),
             )
 
-        const lastResolvedValueRef = useRef(resolveMarkdown(value))
+        const lastResolvedValueRef = useRef<string | null>(null)
+        if (lastResolvedValueRef.current === null) {
+            lastResolvedValueRef.current = resolveMarkdown(value)
+        }
 
         const serializeMarkdown = (md: string): string => {
             let output = md
@@ -262,6 +269,52 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
             }
             return output
         }
+
+        const readEditorMarkdown = (currentEditor: Editor): string => {
+            const storage = currentEditor.storage as unknown as {
+                markdown?: { getMarkdown?: () => string }
+            }
+            return serializeMarkdown(storage.markdown?.getMarkdown?.() ?? '')
+        }
+
+        const flushPendingChange = (currentEditor: Editor, deferred = false): string => {
+            if (changeTimerRef.current !== null) {
+                clearTimeout(changeTimerRef.current)
+                changeTimerRef.current = null
+            }
+
+            const serialized = readEditorMarkdown(currentEditor)
+            const changed = serialized !== lastEmittedRef.current
+            if (changed || !deferred) {
+                lastEmittedRef.current = serialized
+                lastResolvedValueRef.current = resolveMarkdown(serialized)
+                if (deferred) {
+                    startTransition(() => onChangeRef.current(serialized))
+                } else {
+                    onChangeRef.current(serialized)
+                }
+            }
+            return serialized
+        }
+
+        const flushPendingChangeRef = useRef(flushPendingChange)
+        flushPendingChangeRef.current = flushPendingChange
+
+        const scheduleChange = (currentEditor: Editor): void => {
+            if (changeTimerRef.current === null) {
+                flushPendingChange(currentEditor)
+            } else {
+                clearTimeout(changeTimerRef.current)
+            }
+            changeTimerRef.current = setTimeout(() => {
+                changeTimerRef.current = null
+                flushPendingChange(currentEditor, true)
+            }, CHANGE_DEBOUNCE_MS)
+        }
+
+        useEffect(() => () => {
+            if (changeTimerRef.current !== null) clearTimeout(changeTimerRef.current)
+        }, [])
 
         const editor = useEditor({
             immediatelyRender: false,
@@ -296,7 +349,7 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
                     transformCopiedText: true,
                 }),
             ],
-            content: resolveMarkdown(value),
+            content: lastResolvedValueRef.current ?? resolveMarkdown(value),
             editorProps: {
                 attributes: {
                     class: `markdown-body markdown-body--${variant} tiptap-editor-content focus:outline-none ${className}`,
@@ -318,15 +371,11 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
             onFocus: () => {
                 onFocusRef.current?.()
             },
+            onBlur: ({ editor: blurredEditor }) => {
+                if (changeTimerRef.current !== null) flushPendingChange(blurredEditor)
+            },
             onUpdate: ({ editor: updatedEditor }) => {
-                const storage = updatedEditor.storage as unknown as {
-                    markdown?: { getMarkdown?: () => string }
-                }
-                const rawMarkdown = storage.markdown?.getMarkdown?.() ?? ''
-                const serialized = serializeMarkdown(rawMarkdown)
-                lastEmittedRef.current = serialized
-                lastResolvedValueRef.current = resolveMarkdown(serialized)
-                onChangeRef.current(serialized)
+                scheduleChange(updatedEditor)
             },
         })
 
@@ -335,6 +384,10 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
             if (!editor) return
             const resolvedValue = resolveMarkdown(value)
             if (value === lastEmittedRef.current && resolvedValue === lastResolvedValueRef.current) return
+            if (changeTimerRef.current !== null) {
+                clearTimeout(changeTimerRef.current)
+                changeTimerRef.current = null
+            }
             lastEmittedRef.current = value
             lastResolvedValueRef.current = resolvedValue
             const { from, to } = editor.state.selection
@@ -352,6 +405,7 @@ const RichMarkdownEditor = forwardRef<RichMarkdownEditorHandle, RichMarkdownEdit
                 focus: () => {
                     editor?.commands.focus()
                 },
+                flushChange: () => editor ? flushPendingChangeRef.current(editor) : lastEmittedRef.current,
                 insertSnippet: (snippet: string) => {
                     if (!editor) return
                     const trimmed = snippet.trim()

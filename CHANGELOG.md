@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
+### Performance
+
+- Mengurangi kerja render saat mengetik Markdown dengan menunda serialisasi ke state hingga awal/jeda input serta melakukan flush saat editor kehilangan fokus, pratinjau, atau simpan.
+
 ## [1.5.3] - 2026-12-14
 
 ### Changed
@@ -210,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.6.0]: https://github.com/nodeaksa/kertas/releases/tag/v1.6.0
 [1.5.3]: https://github.com/nodeaksa/kertas/releases/tag/v1.5.3
 [1.5.2]: https://github.com/nodeaksa/kertas/releases/tag/v1.5.2
 [1.5.1]: https://github.com/nodeaksa/kertas/releases/tag/v1.5.1
