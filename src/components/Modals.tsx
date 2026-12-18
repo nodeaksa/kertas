@@ -5,7 +5,6 @@ import { AlertTriangle, Paperclip, Pencil, X } from 'lucide-react'
 import EditorToolbar from '@/components/EditorToolbar'
 import MarkdownContent from '@/components/MarkdownContent'
 import RichMarkdownEditor, { type RichMarkdownEditorHandle } from '@/components/RichMarkdownEditor'
-import { hasMeaningfulMarkdownContent, replaceChecklistItem } from '@/lib/markdown'
 import { isImageResource } from '@/lib/fileTypes'
 import useBackLayer from '@/lib/useBackLayer'
 import useVisualViewportVars from '@/lib/useVisualViewportVars'
@@ -130,8 +129,6 @@ export default function Modals({
     const modalDeleteTarget = displayedDeleteTarget
     const memoBackdropTargetRef = useRef<EventTarget | null>(null)
     const confirmBackdropTargetRef = useRef<EventTarget | null>(null)
-    const [editTab, setEditTab] = useState<'write' | 'preview'>('write')
-    const [prevEditingMemo, setPrevEditingMemo] = useState(editingMemo)
     const [previewingResource, setPreviewingResource] = useState<Resource | null>(null)
     const editLinkedResources = useMemo(() => getLinkedResources(editContent, resources), [editContent, resources])
     useVisualViewportVars(Boolean(selectedMemo))
@@ -144,12 +141,6 @@ export default function Modals({
     })
     useBackLayer(deleteTarget !== null && !confirmLoading, () => setDeleteTarget(null))
 
-    if (prevEditingMemo !== editingMemo) {
-        setPrevEditingMemo(editingMemo)
-        if (!editingMemo && editTab !== 'write') {
-            setEditTab('write')
-        }
-    }
     useEffect(() => {
         if (!selectedMemo) return
 
@@ -228,35 +219,6 @@ export default function Modals({
                                 <h2 id="memo-detail-title" className="text-lg font-semibold text-gray-800 dark:text-zinc-100">
                                     {editingMemo ? labels.edit : labels.memos}
                                 </h2>
-                                {editingMemo && (
-                                    <div className="flex rounded-xl bg-zinc-100 p-0.5 dark:bg-zinc-800">
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditTab('write')}
-                                            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                                                editTab === 'write'
-                                                    ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100'
-                                                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                                            }`}
-                                        >
-                                            {labels.write}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                editRichRef.current?.flushChange()
-                                                setEditTab('preview')
-                                            }}
-                                            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                                                editTab === 'preview'
-                                                    ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-900 dark:text-zinc-100'
-                                                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                                            }`}
-                                        >
-                                            {labels.preview}
-                                        </button>
-                                    </div>
-                                )}
                             </div>
                             <button
                                 type="button"
@@ -278,7 +240,7 @@ export default function Modals({
                                 onSubmit={(event) => handleSaveMemoEdit(event, editRichRef.current?.flushChange() ?? editContent)}
                                 className="flex min-h-0 flex-1 flex-col"
                             >
-                                <div className={`flex min-h-0 flex-1 flex-col ${editTab === 'write' ? '' : 'hidden'}`}>
+                                <div className="flex min-h-0 flex-1 flex-col">
                                     <div className="h-[calc(var(--vvh,100dvh)*0.5)] max-h-[calc(var(--vvh,100dvh)*0.5)] min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-900 focus-within:ring-2 focus-within:ring-zinc-400 sm:h-[60vh] sm:max-h-[60vh] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus-within:ring-zinc-600">
                                         <RichMarkdownEditor
                                             ref={editRichRef}
@@ -294,7 +256,7 @@ export default function Modals({
                                         />
                                     </div>
                                 </div>
-                                {editTab === 'write' && editLinkedResources.length > 0 && (
+                                {editLinkedResources.length > 0 && (
                                     <section aria-label={labels.resources} className="mt-2 shrink-0 rounded-2xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
                                         <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
                                             <p className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
@@ -333,39 +295,15 @@ export default function Modals({
                                         </div>
                                     </section>
                                 )}
-                                <div
-                                    className={`h-[calc(var(--vvh,100dvh)*0.5)] max-h-[calc(var(--vvh,100dvh)*0.5)] min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-white p-3 sm:h-[60vh] sm:max-h-[60vh] dark:border-zinc-700 dark:bg-zinc-900/50 ${
-                                        editTab === 'preview' ? 'block' : 'hidden'
-                                    }`}
-                                >
-                                    {hasMeaningfulMarkdownContent(editContent) ? (
-                                        <MarkdownContent
-                                            content={getMemoDisplayContent(editContent)}
-                                            variant="modal"
-                                            labels={labels}
-                                            onToggleChecklist={(lineNumber, checked) => {
-                                                setEditContent((prev) => replaceChecklistItem(prev, lineNumber, checked) ?? prev)
-                                            }}
-                                        />
-                                    ) : (
-                                        <p className="text-sm italic text-zinc-400 dark:text-zinc-500">
-                                            {labels.noPreviewContent}
-                                        </p>
-                                    )}
-                                </div>
                                 <div className="mt-2 flex shrink-0 flex-nowrap items-center gap-1.5 border-t border-zinc-100 pt-2 sm:mt-3 sm:gap-3 sm:pt-3 dark:border-zinc-800">
                                     <div className="min-w-0 flex-1 overflow-x-auto">
-                                        {editTab === 'write' ? (
-                                            <EditorToolbar
-                                                uploadPurpose="edit"
-                                                openUploadPicker={openUploadPicker}
-                                                insertSnippet={insertSnippet}
-                                                onEditorFocus={onEditorFocus}
-                                                labels={labels}
-                                            />
-                                        ) : (
-                                            <div />
-                                        )}
+                                        <EditorToolbar
+                                            uploadPurpose="edit"
+                                            openUploadPicker={openUploadPicker}
+                                            insertSnippet={insertSnippet}
+                                            onEditorFocus={onEditorFocus}
+                                            labels={labels}
+                                        />
                                     </div>
                                     <div className="flex shrink-0 flex-nowrap items-center gap-1 sm:gap-2">
                                         <button
